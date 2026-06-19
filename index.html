@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>惣菜試験対策 - クイズ＆単語</title>
+    <style>
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #f0f2f5; margin: 0; padding: 5px; text-align: center; overflow: hidden; height: 100vh; }
+        .container { background: white; max-width: 850px; margin: 5px auto; padding: 10px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); height: calc(100vh - 20px); display: flex; flex-direction: column; overflow: hidden; }
+        
+        /* モード切替 */
+        .mode-switch { margin-bottom: 8px; display: flex; justify-content: center; gap: 8px; flex-shrink: 0; }
+        .mode-btn { padding: 8px 20px; cursor: pointer; border-radius: 20px; border: 2px solid #3498db; background: white; color: #3498db; font-weight: bold; font-size: 14px; transition: 0.3s; }
+        .mode-btn.active { background: #3498db; color: white; }
+
+        .progress { text-align: right; color: #888; font-weight: bold; margin-bottom: 5px; font-size: 12px; flex-shrink: 0; }
+        
+        /* 画像表示 */
+        .image-box {
+            width: 100%;
+            height: 180px;
+            background: #e9ecef;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 8px;
+            padding: 5px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .image-box img {
+            max-width: 100%;
+            max-height: 180px;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+        .image-placeholder {
+            color: #888;
+            font-size: 14px;
+            text-align: center;
+        }
+        .image-error {
+            color: #e74c3c;
+            font-size: 12px;
+            text-align: center;
+            padding: 10px;
+        }
+        /* サムネイル表示 */
+        .image-thumbnails {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 5px;
+            width: 100%;
+            margin-top: 5px;
+            padding: 5px;
+        }
+        .image-thumbnail {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+        .image-thumbnail:hover {
+            border-color: #3498db;
+            transform: scale(1.05);
+        }
+        .image-thumbnail.selected {
+            border-color: #2ecc71;
+            border-width: 2px;
+        }
+        .main-image-container {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 5px;
+            height: 150px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .main-image-container img {
+            max-width: calc(50% - 5px);
+            max-height: 150px;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+        .main-image-container img.single-image {
+            max-width: 100%;
+        }
+
+        /* クイズ表示 */
+        #quiz-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .q-vn { font-size: 18px; font-weight: bold; color: #e67e22; margin-bottom: 8px; line-height: 1.3; flex-shrink: 0; }
+        .q-jp { font-size: 14px; color: #2c3e50; background: #f8f9fa; padding: 10px; border-radius: 8px; border-left: 4px solid #3498db; text-align: left; margin-bottom: 10px; line-height: 1.4; flex-shrink: 0; }
+        .btn-group { display: flex; gap: 10px; justify-content: center; flex-shrink: 0; }
+        .ans-btn { flex: 1; padding: 12px; font-size: 20px; cursor: pointer; border: none; border-radius: 10px; color: white; font-weight: bold; }
+        .btn-maru { background: #3498db; box-shadow: 0 3px 0 #2980b9; }
+        .btn-batsu { background: #e74c3c; box-shadow: 0 3px 0 #c0392b; }
+
+        /* 単語カード表示 */
+        #word-area { display: none; flex: 1; flex-direction: column; justify-content: center; align-items: center; }
+        #word-area.active { display: flex; }
+        .word-card { padding: 20px; border: 3px dashed #3498db; border-radius: 10px; background: #fff; cursor: pointer; }
+        .word-vn { font-size: 24px; color: #7f8c8d; margin-bottom: 10px; }
+        .word-jp { font-size: 40px; color: #2c3e50; font-weight: bold; display: none; margin: 5px 0; }
+        .flip-hint { font-size: 12px; color: #3498db; margin-top: 15px; font-weight: bold; }
+
+        #result-message { font-size: 20px; font-weight: bold; margin: 8px 0; height: 30px; flex-shrink: 0; }
+        .next-btn { display: none; width: 100%; padding: 12px; background: #2ecc71; color: white; border: none; border-radius: 10px; font-size: 20px; font-weight: bold; cursor: pointer; flex-shrink: 0; box-shadow: 0 3px 0 #27ae60; margin-top: 10px; }
+        
+        /* トップページ */
+        #top-page { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; text-align: center; }
+        #top-page.hidden { display: none; }
+        .top-title { font-size: 48px; font-weight: bold; color: #2c3e50; margin-bottom: 30px; }
+        .top-subtitle { font-size: 24px; color: #7f8c8d; margin-bottom: 40px; }
+        .top-description { font-size: 16px; color: #34495e; line-height: 1.8; margin-bottom: 50px; max-width: 600px; background: #f8f9fa; padding: 25px; border-radius: 15px; border-left: 5px solid #3498db; }
+        .top-description p { margin: 10px 0; }
+        .top-description strong { color: #2c3e50; }
+        .game-mode-buttons { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+        .game-mode-btn { padding: 20px 40px; font-size: 24px; font-weight: bold; color: white; border: none; border-radius: 15px; cursor: pointer; transition: all 0.3s; box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+        .game-mode-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
+        .game-mode-btn.quiz { background: linear-gradient(135deg, #3498db, #2980b9); }
+        .game-mode-btn.word { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+        
+        /* ゲームエリア */
+        #game-area { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+        #game-area.active { display: flex; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- トップページ -->
+    <div id="top-page">
+        <div class="top-title">そうざい / 惣菜</div>
+        <div class="top-subtitle">Sōzai</div>
+        <div class="top-description">
+            <p><strong>Món ăn chế biến sẵn</strong>（モン アン チェー ビエン サン）</p>
+            <p><strong>Thức ăn nấu sẵn</strong>（トゥック アン ナウ サン）</p>
+            <p style="margin-top: 20px; font-size: 14px; color: #555;">
+                "Sōzai là các món ăn đã được nấu chín sẵn, thường được bán tại siêu thị hoặc cửa hàng tiện lợi. Bạn chỉ cần mua về và ăn ngay, hoặc chỉ cần hâm nóng lại."
+            </p>
+        </div>
+        <div class="game-mode-buttons">
+            <button class="game-mode-btn quiz" onclick="startGame('quiz')">
+                📝 Học quy tắc<br><span style="font-size: 16px;">(クイズ)</span>
+            </button>
+            <button class="game-mode-btn word" onclick="startGame('word')">
+                📚 Học từ vựng<br><span style="font-size: 16px;">(単語)</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ゲームエリア -->
+    <div id="game-area">
+        <div class="mode-switch">
+            <button id="btn-quiz" class="mode-btn active" onclick="setMode('quiz')">Học quy tắc (クイズ)</button>
+            <button id="btn-word" class="mode-btn" onclick="setMode('word')">Học từ vựng (単語)</button>
+        </div>
+
+        <div id="progress" class="progress">1 / 62</div>
+        <div class="image-box" id="image-box">
+            <div class="image-placeholder">画像を読み込み中...</div>
+        </div>
+
+        <div id="quiz-area">
+            <div id="q-vn" class="q-vn"></div>
+            <div id="q-jp" class="q-jp"></div>
+            <div id="result-message"></div>
+            <div id="quiz-btns" class="btn-group">
+                <button class="ans-btn btn-maru" onclick="checkAnswer(true)">◯ Đúng</button>
+                <button class="ans-btn btn-batsu" onclick="checkAnswer(false)">× Sai</button>
+            </div>
+            <button id="next-btn-quiz" class="next-btn" onclick="goNext()">Tiếp theo (次へ) →</button>
+        </div>
+
+        <div id="word-area" class="word-card" onclick="flipCard()" style="display: none;">
+            <div id="w-vn" class="word-vn"></div>
+            <div id="w-jp" class="word-jp"></div>
+            <div class="flip-hint">Bấm vào để xem tiếng Nhật<br>(クリックして 日本語を表示)</div>
+        </div>
+
+        <button id="next-btn-word" class="next-btn" onclick="goNext()">Tiếp theo (次へ) →</button>
+    </div>
+</div>
+
+<script>
+    // 単語124選（日本語キーワード版）
+    const wordList = [
+        {vn: "Đồ ăn chế biến sẵn", jp: "そうざい", kw: "そうざい"},
+        {vn: "Dầu", jp: "あぶら", kw: "あぶら"},
+        {vn: "Bánh Korokke", jp: "ころっけ", kw: "ころっけ"},
+        {vn: "Món trộn mè", jp: "ごまあえ", kw: "ごまあえ"},
+        {vn: "Xíu mại", jp: "しゅうまい", kw: "しゅうまい"},
+        {vn: "Món ngâm dấm / nộm", jp: "すのもの", kw: "すのもの"},
+        {vn: "Bí ngô", jp: "かぼちゃ", kw: "かぼちゃ"},
+        {vn: "Salad khoai tây", jp: "ぽてとさらだ", kw: "ぽてとさらだ"},
+        {vn: "Khoai tây", jp: "じゃがいも", kw: "じゃがいも"},
+        {vn: "Sự tiệt trùng", jp: "さっきん", kw: "さっきん"},
+        {vn: "Cà rốt", jp: "にんじん", kw: "にんじん"},
+        {vn: "Thực phẩm / nguyên liệu", jp: "しょくざい", kw: "しょくざい"},
+        {vn: "Máy thái lát", jp: "すらいさー", kw: "すらいさー"},
+        {vn: "Thịt đông lạnh", jp: "れいとうにく", kw: "れいとうにく"},
+        {vn: "Khay", jp: "とれー", kw: "とれー"},
+        {vn: "Thùng chứa", jp: "こんてな", kw: "こんてな"},
+        {vn: "Đông lạnh", jp: "れいとう", kw: "れいとう"},
+        {vn: "Tôm", jp: "えび", kw: "えび"},
+        {vn: "Túi / Bao bì", jp: "ふくろ", kw: "ふくろ"},
+        {vn: "Nước", jp: "みず", kw: "みず"},
+        {vn: "Lỗ hổng / thủng", jp: "あな", kw: "あな"},
+        {vn: "Sự kiểm tra", jp: "かくにん", kw: "かくにん"},
+        {vn: "Chất khử trùng", jp: "さっきんざい", kw: "さっきんざい"},
+        {vn: "Nồng độ", jp: "のうど", kw: "のうど"},
+        {vn: "Tiêu chuẩn", jp: "きじゅん", kw: "きじゅん"},
+        {vn: "Xà phòng / chất tẩy", jp: "せんざい", kw: "せんざい"},
+        {vn: "Tủ lạnh", jp: "れいぞうこ", kw: "れいぞうこ"},
+        {vn: "Sự bảo quản", jp: "ほかん", kw: "ほかん"},
+        {vn: "Dụng cụ chứa", jp: "ようき", kw: "ようき"},
+        {vn: "Nắp", jp: "ふた", kw: "ふた"},
+        {vn: "Sàn nhà", jp: "ゆか", kw: "ゆか"},
+        {vn: "Bờ tường", jp: "かべ", kw: "かべ"},
+        {vn: "Việc vệ sinh", jp: "そうじ", kw: "そうじ"},
+        {vn: "Móng tay", jp: "つめ", kw: "つめ"},
+        {vn: "Sơn móng tay", jp: "まにきゅあ", kw: "まにきゅあ"},
+        {vn: "Công việc", jp: "しごと", kw: "しごと"},
+        {vn: "Cống thoát nước", jp: "はいすいこう", kw: "はいすいこう"},
+        {vn: "Nhà vệ sinh", jp: "といれ", kw: "といれ"},
+        {vn: "Tay", jp: "て", kw: "て"},
+        {vn: "Thịt", jp: "にく", kw: "にく"},
+        {vn: "Rau củ", jp: "やさい", kw: "やさい"},
+        {vn: "Cái thớt", jp: "まないた", kw: "まないた"},
+        {vn: "Nhiệt kế trung tâm", jp: "ちゅうしんおんどけい", kw: "ちゅうしんおんどけい"},
+        {vn: "Phần cảm biến", jp: "せんさー ぶぶん", kw: "せんさー ぶぶん"},
+        {vn: "Sạch sẽ", jp: "せいけつ", kw: "せいけつ"},
+        {vn: "Con dao", jp: "ほうちょう", kw: "ほうちょう"},
+        {vn: "Lưỡi dao", jp: "は", kw: "は"},
+        {vn: "Sắp xếp món ăn", jp: "もりつけ", kw: "もりつけ"},
+        {vn: "Phòng làm việc", jp: "さぎょうしつ", kw: "さぎょうしつ"},
+        {vn: "Thùng carton", jp: "だんぼーるばこ", kw: "だんぼーるばこ"},
+        {vn: "Nơi làm việc / xưởng", jp: "さぎょうば", kw: "さぎょうば"},
+        {vn: "Cửa sổ", jp: "まど", kw: "まど"},
+        {vn: "Tay áo", jp: "そで", kw: "そで"},
+        {vn: "Mũ / Nón", jp: "ぼうし", kw: "ぼうし"},
+        {vn: "Lông / tóc", jp: "け", kw: "け"},
+        {vn: "Bàn chải", jp: "ぶらし", kw: "ぶらし"},
+        {vn: "Bề mặt", jp: "ひょうめん", kw: "ひょうめん"},
+        {vn: "Việc mở bao bì", jp: "かいふう", kw: "かいふう"},
+        {vn: "Chính giữa / trung tâm", jp: "ちゅうしん", kw: "ちゅうしん"},
+        {vn: "Nhiệt độ", jp: "おんど", kw: "おんど"},
+        {vn: "Thời gian", jp: "じかん", kw: "じかん"},
+        {vn: "Thịt Hamburger", jp: "はんばーぐ", kw: "はんばーぐ"},
+        {vn: "Lò nướng đối lưu", jp: "こんべくしょん おーぶん", kw: "こんべくしょん おーぶん"},
+        {vn: "Bên trong", jp: "なか", kw: "なか"},
+        {vn: "Vị trí", jp: "いち", kw: "いち"},
+        {vn: "Hơi nước", jp: "じょうき", kw: "じょうき"},
+        {vn: "Việc nấu nướng", jp: "ちょうり", kw: "ちょうり"},
+        {vn: "Nồi chiên", jp: "ふらいやー", kw: "ふらいやー"},
+        {vn: "Vụn chiên / cặn dầu", jp: "あげかす", kw: "あげかす"},
+        {vn: "Số lượng lớn", jp: "たいりょう", kw: "たいりょう"},
+        {vn: "Sự gia nhiệt", jp: "かねつ", kw: "かねつ"},
+        {vn: "Gạo / cơm", jp: "こめ", kw: "こめ"},
+        {vn: "Lượng", jp: "りょう", kw: "りょう"},
+        {vn: "Bỏng", jp: "やけど", kw: "やけど"},
+        {vn: "Sự chú ý", jp: "ちゅうい", kw: "ちゅうい"},
+        {vn: "Máy móc", jp: "きかい", kw: "きかい"},
+        {vn: "Âm thanh", jp: "おと", kw: "おと"},
+        {vn: "Nhà máy / xưởng", jp: "こうじょう", kw: "こうじょう"},
+        {vn: "Nguy hiểm", jp: "きけん", kw: "きけん"},
+        {vn: "Mắt", jp: "め", kw: "め"},
+        {vn: "Nắp bảo hộ", jp: "かばー", kw: "かばー"},
+        {vn: "Sự dừng lại", jp: "ていし", kw: "ていし"},
+        {vn: "Lửa", jp: "ひ", kw: "ひ"},
+        {vn: "Khả năng", jp: "かのうせい", kw: "かのうせい"},
+        {vn: "Khí ga", jp: "がす", kw: "がす"},
+        {vn: "Dụng cụ", jp: "きぐ", kw: "きぐ"},
+        {vn: "Cốc định lượng", jp: "けいりょうかっぷ", kw: "けいりょうかっぷ"},
+        {vn: "Cốc", jp: "かっぷ", kw: "かっぷ"},
+        {vn: "Việc nêm gia vị", jp: "あじつけ", kw: "あじつけ"},
+        {vn: "Quản lý vệ sinh", jp: "えいせい かんり", kw: "えいせい かんり"},
+        {vn: "Gia đình / ở nhà", jp: "かてい", kw: "かてい"},
+        {vn: "Cửa hàng", jp: "みせ", kw: "みせ"},
+        {vn: "Thức ăn kèm", jp: "おかず", kw: "おかず"},
+        {vn: "Bánh mì", jp: "ぱん", kw: "ぱん"},
+        {vn: "Sự kết hợp", jp: "くみあわせ", kw: "くみあわせ"},
+        {vn: "Việc buôn bán", jp: "はんばい", kw: "はんばい"},
+        {vn: "Loại / chủng loại", jp: "しゅるい", kw: "しゅるい"},
+        {vn: "Vẻ ngoài", jp: "みため", kw: "みため"},
+        {vn: "Người", jp: "ひと", kw: "ひと"},
+        {vn: "Quy tắc / luật lệ", jp: "ルール (るーる)", kw: "ルール"},
+        {vn: "Vị / Hương vị", jp: "あじ", kw: "あじ"},
+        {vn: "Thao tác", jp: "さぎょう", kw: "さぎょう"},
+        {vn: "Sau khi", jp: "あと", kw: "あと"},
+        {vn: "Hơi thở (tâm thế)", jp: "いき", kw: "いき"},
+        {vn: "Rã đông", jp: "かいとう", kw: "かいとう"},
+        {vn: "Khử trùng", jp: "しょうどく", kw: "しょうどく"},
+        {vn: "Mở túi / bao bì", jp: "かいふう", kw: "かいふう"},
+        {vn: "Học tập", jp: "べんきょう", kw: "べんきょう"},
+        {vn: "Giải thích", jp: "せつめい", kw: "せつめい"},
+        {vn: "Chuẩn bị", jp: "じゅんび", kw: "じゅんび"},
+        {vn: "Định lượng / đo lường", jp: "けいりょう", kw: "けいりょう"},
+        {vn: "Vết bẩn", jp: "よごれ", kw: "よごれ"},
+        {vn: "Thất bại / lỗi", jp: "しっぱい", kw: "しっぱい"},
+        {vn: "Thành công", jp: "せいこう", kw: "せいこう"},
+        {vn: "Báo cáo", jp: "ほうこく", kw: "ほうこく"},
+        {vn: "Liên lạc", jp: "れんらく", kw: "れんらく"},
+        {vn: "Thảo luận / bàn bạc", jp: "そうだん", kw: "そうだん"},
+        {vn: "Ghi chú", jp: "メモ (めも)", kw: "メモ"},
+        {vn: "Kiểm tra", jp: "チェック (ちぇっく)", kw: "チェック"},
+        {vn: "Bắt đầu", jp: "スタート (すたーと)", kw: "スタート"},
+        {vn: "Dừng lại", jp: "ストップ (すとっぷ)", kw: "ストップ"},
+        {vn: "Rò rỉ", jp: "もれ", kw: "もれ"},
+        {vn: "Độ nghiêng", jp: "かたむけ", kw: "かたむけ"},
+        {vn: "Sự lỏng lẻo", jp: "ゆるめ", kw: "ゆるめ"}
+    ];
+
+    // クイズ62問（精査済み・日本語キーワード版）
+    const quizList = [
+        {jp: "あぶら で あげた ころっけ や、ごまあえ は、そうざい です。", vn: "Bánh korokke đã được chiên bằng dầu và các món trộn với mè đều là đồ ăn chế biến sẵn", ans: true, kw: "コロッケ,揚げ物"},
+        {jp: "むした しゅうまい や、すのもの は、そうざい です。", vn: "Món shumai đã hấp, món ngâm dấm đều là đồ ăn chế biến sẵn.", ans: true, kw: "蒸し焼売,中華料理"},
+        {jp: "にた かぼちゃ や、 ぽてとさらだ は、 そうざい です。", vn: "Món bí ngô ninh và món salad khoai tây nghiền đều là đồ ăn chế biến sẵn", ans: true, kw: "煮たカボチャ,ポテトサラダ"},
+        {jp: "むした じゃがいも と、さっきん した にんじん を まぜた もの は、そうざい です。", vn: "Món trộn từ khoai tây hấp và cà rốt đã tiệt trùng là đồ ăn chế biến sẵn", ans: true, kw: "蒸したジャガイモ,にんじん"},
+        {jp: "すらいす する しょくざい を かえる とき は、いちど すらいさー を あらいます。", vn: "Khi đổi loại nguyên liệu để thái lát thì rửa máy thái lát 1 lần", ans: true, kw: "スライサー,食品"},
+        {jp: "れいとうにく を かいとう する とき は、とれー や こんてな に いれます。", vn: "Khi rã đông thịt đông lạnh thì cho thịt vào khay hoặc thùng chứa.", ans: true, kw: "冷凍肉,解凍"},
+        {jp: "れいとう の えび を かいとう する とき は、とれー や こんてな に いれません。", vn: "Khi rã đông tôm đông lạnh thì không cho tôm vào khay hoặc thùng chứa.", ans: false, kw: "冷凍エビ,解凍"},
+        {jp: "ふくろ に はいった しょくざい を、みず の なか で かいとう する とき は、ふくろ に　　 あな が あいて いない か かくにん します。", vn: "Khi cho thực phẩm được đóng gói trong bao bì vào trong nước để rã đông, thì kiểm tra xem túi có bị thủng lỗ hay không.", ans: true, kw: "解凍,食品,袋"},
+        {jp: "さっきんざい の のうど は、きじゅん より こく します。", vn: "Làm cho nồng độ chất khử trùng đặc hơn tiêu chuẩn.", ans: false, kw: "殺菌剤,濃度"},
+        {jp: "さっきんざい の のうど は、きじゅん より うすく します。", vn: "Làm cho nồng độ chất khử trùng loãng hơn tiêu chuẩn.", ans: false, kw: "殺菌剤,濃度"},
+        {jp: "さっきんざい が ない とき は、せんざい を つかいます。", vn: "Khi không có chất khử trùng thì dùng xà phòng.", ans: false, kw: "洗剤,手洗い"},
+        {jp: "しょくざい を れいぞうこ に ほかん する とき は、ようき に ふた を します。", vn: "Khi bảo quản thực phẩm trong tủ lạnh thì, đậy nắp hộp đựng.", ans: true, kw: "冷蔵庫,食品保存"},
+        {jp: "ゆか や かべ は、そうじ しません。", vn: " sàn và bờ tường thì không dọn vệ sinh", ans: false, kw: "掃除,床"},
+        {jp: "つめ を、ながく のばして います。", vn: "Để cho móng tay dài thêm ra ", ans: false, kw: "爪,長い"},
+        {jp: "つめ は、 いつも みじかく きって おきます。", vn: "Móng tay thì lúc nào cũng cắt ngắn.", ans: true, kw: "爪,短く"},
+        {jp: "つめ に、 まにきゅあ を ぬった まま しごと を しました。", vn: "Làm việc với bộ móng tay đã được sơn móng.", ans: false, kw: "マニキュア,爪"},
+        {jp: "はいすいこう は、すぐ に よごれる ので、そうじ しません。", vn: "cống (rãnh) thoát nước rất nhanh bẩn nên không dọn vệ sinh.", ans: false, kw: "排水溝,掃除"},
+        {jp: "ゆか に おちた しょくざい を そのまま つかいました。", vn: "Sử dụng tiếp thực phẩm đã rơi xuống sàn", ans: false, kw: "床,落ちた食品"},
+        {jp: "といれ から でる とき に、て を あらいません でした。", vn: "Đã không rửa tay khi đi ra từ nhà vệ sinh", ans: false, kw: "トイレ,手洗い"},
+        {jp: "にく と やさい を きる とき は、おなじ まないた を つかいます。", vn: "Khi thái thịt và rau củ thì dùng chung một cái thớt", ans: false, kw: "まな板,肉,野菜"},
+        {jp: "ちゅうしんおんどけい を つかった あと は、 せんさー ぶぶん を せいけつ に します。", vn: "Sau khi dùng xong nhiệt kế trung tâm thì làm sạch chỗ cảm nhiệt.", ans: true, kw: "中心温度計,食品"},
+        {jp: "ほうちょう は、 は の ぶぶん だけ では なく、て で もつ ぶぶん も あらいます。", vn: "Dao thì không chỉ rửa mỗi lưỡi dao mà rửa cả chỗ tay mình cầm vào (cán dao)", ans: true, kw: "包丁,調理"},
+        {jp: "もりつけ さぎょう を おこなう、 せいけつ な さぎょうしつ に は、だんぼーるばこ を いれません。", vn: "Không cho thùng carton vào trong phòng sạch sẽ, được dùng để làm công đoạn sắp xếp thực phẩm.", ans: true, kw: "ダンボール箱,食品"},
+        {jp: "さぎょうば が あつかった ので、まど を あけました。", vn: "Do chỗ làm nóng quá nên đã mở cửa sổ.", ans: false, kw: "窓,調理場"},
+        {jp: "さぎょうちゅう に あつく なった ので、そで を まくりました。", vn: "Trong lúc làm việc thì nóng lên nên đã xắn tay áo lên.", ans: false, kw: "ユニフォーム,調理"},
+        {jp: "さぎょうちゅう に あつく なった ので、 ぼうし を ぬぎました。", vn: "Trong lúc làm việc thì nóng lên nên đã cởi bỏ mũ.", ans: false, kw: "帽子,調理"},
+        {jp: "ながく つかって け が みじかく なった ぶらし を つかいました。", vn: "Đã dùng bàn chải có đầu lông ngắn do đã sử dụng lâu.", ans: false, kw: "ブラシ,掃除"},
+        {jp: "ふくろ に はいった しょくざい を もりつけ に つかう とき は、ふくろ の ひょうめん を    しょうどく して から かいふう します。", vn: "Khi dùng đồ ăn được đóng gói trong túi để xếp lên món ăn thì, khử trùng bề mặt bao bì rồi mới mở túi ra.", ans: true, kw: "消毒,食品,袋"},
+        {jp: "そうじ よう の ぶらし が とどかない ところ は、そうじ しません。", vn: "Những nơi bàn chải vệ sinh không với tới được thì, không dọn vệ sinh.", ans: false, kw: "ブラシ,掃除"},
+        {jp: "ころっけ を あげた とき は、ちゅうしん の おんど を はかります。", vn: "Sau khi chiên bánh Korokke xong thì đo nhiệt độ ở chính giữa miếng bánh.", ans: true, kw: "コロッケ,揚げ物,温度計"},
+        {jp: "ころっけ を あげた とき は、ひょうめん の おんど を はかります。", vn: "Sau khi chiên bánh Korokke xong thì đo nhiệt độ ở trên bề mặt miếng bánh.", ans: false, kw: "コロッケ,温度計"},
+        {jp: "ころっけ を あげる とき は、じかん を はかりません。", vn: "Khi chiên bánh korokke thì không đo thời gian.", ans: false, kw: "コロッケ,揚げ物"},
+        {jp: "はんばーぐ を やいた とき は、ひょうめん の おんど を はかります。", vn: "Sau khi chiên thịt hamburger xong thì đo nhiệt độ ở trên bề mặt miếng thịt.", ans: false, kw: "ハンバーグ,肉,温度計"},
+        {jp: "こんべくしょん おーぶん の なか は、いち に よって おんど が ちがいます。", vn: "Bên trong lò nướng đối lưu, tùy vào vị trí mà nhiệt độ sẽ khác nhau.", ans: true, kw: "オーブン,温度"},
+        {jp: "じょうき で ちょうり する こと を、あげる と いいます。", vn: "Nấu ăn bằng hơi nước được gọi là chiên rán.", ans: false, kw: "蒸し料理,調理"},
+        {jp: "ふらいやー の なか の あげかす は 、とりません。", vn: "Không lấy cặn chiên (vụn chiên) có trong nồi chiên ra.", ans: false, kw: "フライヤー,掃除"},
+        {jp: "ふらいやー へ、 いちど に たいりょう の しょくざい を いれました。", vn: "Đã cho một lượng lớn thực phẩm vào máy chiên cùng một lúc.", ans: false, kw: "フライヤー,食品"},
+        {jp: "ふらいやー に、 たいりょう の しょくざい を いれる と、あぶら の おんど が さがり、きんとう に かねつ できません。", vn: "Nếu cho một lượng lớn thực phẩm vào máy chiên thì, nhiệt độ của dầu sẽ giảm xuống, không gia nhiệt đồng đều được.", ans: true, kw: "フライヤー,油,温度"},
+        {jp: "こめ を たく とき は、 みず の りょう が たいせつ です。", vn: "Khi nấu cơm, lượng nước rất quan trọng.", ans: true, kw: "ご飯,炊飯"},
+        {jp: "かねつ ちょうり を する とき は、 やけど に ちゅうい します。", vn: "Khi nấu ăn có dùng nhiệt, cẩn thận bỏng.", ans: true, kw: "やけど,調理"},
+        {jp: "きかい から いつも と ちがう おと が したら、すぐ に きかい を とめます。", vn: "Nếu có âm thanh khác mọi khi phát ra từ máy thì, ngay lập tức dừng máy.", ans: true, kw: "機械,調理"},
+        {jp: "すらいさー を つかった あと は、すらいさー の は が かけて いない か かくにん します。", vn: "Sau khi dùng máy thái lát, kiểm tra xem lưỡi dao của máy có bị mẻ hay không.", ans: true, kw: "スライサー,機械"},
+        {jp: "いそいで いた ので、こうじょう の なか を はしりました。", vn: "Vì vội nên đã chạy trong xưởng.", ans: false, kw: "走る,工場"},
+        {jp: "ゆか が ぬれて いる と、すべる ので きけん です。", vn: "Nếu sàn bị ướt thì sẽ trơn trượt nên rất nguy hiểm.", ans: true, kw: "滑る,床"},
+        {jp: "ゆか は、 ぬれて いた ほう が すべり やすくて よい です。", vn: "Sàn nhà thì cứ càng ướt sẽ càng dễ trượt hơn nên rất tốt.", ans: false, kw: "濡れた床"},
+        {jp: "せんざい を つかう とき は、 め に はいらない よう に ちゅうい します。", vn: "Khi dùng xà phòng thì cẩn thận để không bị bắn vào mắt.", ans: true, kw: "洗剤,手洗い"},
+        {jp: "しょくざい を すらいす して いる とき に、 すらいさー の かばー を はずして は いけません。", vn: "Khi đang thái lát thực phẩm thì không được mở nắp bảo hộ của máy thái lát ra.", ans: true, kw: "スライサー,安全"},
+        {jp: "すらいさー が かんぜん に ていし する まえ に、 かばー を あけました。", vn: "Đã mở nắp bảo hộ của máy thái lát ra trước khi máy dừng hẳn.", ans: false, kw: "スライサー,危険"},
+        {jp: "きかい が うごいて いる とき は、 きかい に て を ふれて は いけません。", vn: "Khi máy móc đang chạy thì không được đưa tay chạm vào máy", ans: true, kw: "機械,安全"},
+        {jp: "ちょうりちゅう に がす の ひ が きえて いたら、がす が もれて いる かのうせい が    ある ため、ひ を つけて は いけません。", vn: "Trong lúc nấu ăn mà lửa bị tắt thì có khả năng là khí ga đang bị rò rỉ nên không được bật lửa lên.", ans: true, kw: "ガス,コンロ,安全"},
+        {jp: "ちゅうしんおんどけい は、たべもの の ひょうめん の おんど を はかる きぐ です。", vn: "Nhiệt kế trung tâm là dụng cụ dùng để đo nhiệt độ trên bề mặt của đồ ăn.", ans: false, kw: "中心温度計,食品"},
+        {jp: "けいりょうかっぷ は、かっぷ を かたむけて はかります。", vn: "Cốc định lượng thì cứ để nghiêng cốc rồi đo.", ans: false, kw: "計量カップ"},
+        {jp: "そうざいは、あじつけをしたり,いためたりしなければなりません。", vn: "Đồ ăn chế biến sẵn thì phải nêm nếm gia vị hoặc xào nấu lại.", ans: true, kw: "調理,味付け"},
+        {jp: "そうざい　こうじょう　の　えいせい　かんり　は、かてい　と　おなじ　です。", vn: "Quản lý an toàn vệ sinh ở xưởng sản xuất thực phẩm thì cũng giống với ở nhà.", ans: false, kw: "衛生管理,工場"},
+        {jp: " そうざいは、かった　みせ　で　たべないといけません。", vn: " Đồ ăn chế biến sẵn là phải ăn ngay tại cửa hàng đã mua.", ans: false, kw: "店,食品"},
+        {jp: "おかずとパンをくみあわせたものは、そうざいです。", vn: "Sự kết hợp giữa bánh mì và đồ kèm được gọi là đồ ăn chế biến sẵn.", ans: true, kw: "パン,おかず"},
+        {jp: "にほんでは、そうざい　の　はんばい　が　ふえています。", vn: " Ở Nhật, buôn bán đồ ăn chế biến sẵn đang tăng lên.", ans: true, kw: "日本,惣菜,店"},
+        {jp: "にほんのそうざいは、しゅるいがすくないです。", vn: "Đồ ăn chế biến sẵn của Nhật, có ít loại.", ans: false, kw: "日本,惣菜"},
+        {jp: "そうざいは、みためが一いちばんたいせつです。", vn: "Đồ ăn chế biến sẵn thì vẻ ngoài là quan trọng nhất.", ans: false, kw: "惣菜,見た目"},
+        {jp: "そうざい　の　こうじょう　で　はたらく　ひと　は、せいけつ　で　なければなりません。", vn: "Người làm việc ở xưởng thực phẩm phải sạch sẽ.", ans: true, kw: "清潔,調理,ユニフォーム"},
+        {jp: "こうじょう　で　さだめられた　ルールは、まもらなくてもよい。", vn: "Không tuân thủ theo các quy định đã được đặt ra trong xưởng cũng được.", ans: false, kw: "ルール,工場"},
+        {jp: "さぎょう　を　おえた　あと　も　き　を　ゆるめてはいけません。", vn: "Sau khi hoàn thành thao tác cũng không được lơ đễnh.", ans: true, kw: "作業,集中"}
+    ];
+
+    let currentMode = 'quiz';
+    let idx = 0;
+
+    // ゲームを開始
+    function startGame(mode) {
+        // トップページを非表示
+        document.getElementById('top-page').classList.add('hidden');
+        // ゲームエリアを表示
+        document.getElementById('game-area').classList.add('active');
+        // モードを設定
+        setMode(mode);
+    }
+
+    function setMode(mode) {
+        currentMode = mode;
+        idx = 0;
+        document.getElementById('btn-quiz').className = mode === 'quiz' ? 'mode-btn active' : 'mode-btn';
+        document.getElementById('btn-word').className = mode === 'word' ? 'mode-btn active' : 'mode-btn';
+        
+        const quizArea = document.getElementById('quiz-area');
+        const wordArea = document.getElementById('word-area');
+        
+        if (mode === 'quiz') {
+            quizArea.style.display = 'flex';
+            wordArea.style.display = 'none';
+            wordArea.classList.remove('active');
+        } else {
+            quizArea.style.display = 'none';
+            wordArea.style.display = 'flex';
+            wordArea.classList.add('active');
+        }
+        
+        render();
+    }
+
+    // 画像検索機能は image-search.js から読み込み
+
+    function render() {
+        try {
+            const list = currentMode === 'quiz' ? quizList : wordList;
+            
+            // インデックスの範囲チェック
+            if (idx < 0 || idx >= list.length) {
+                console.error("インデックスが範囲外です:", idx, "リストの長さ:", list.length);
+                idx = 0; // リセット
+            }
+            
+            const item = list[idx];
+            
+            if (!item) {
+                console.error("アイテムが見つかりません。インデックス:", idx);
+                return;
+            }
+            
+            // 進捗表示
+            const progressEl = document.getElementById('progress');
+            if (progressEl) {
+                progressEl.innerText = `${idx + 1} / ${list.length}`;
+            }
+            
+            // 画像を直接表示
+            if (item.kw) {
+                let keywords = [];
+                if (currentMode === 'quiz' && item.jp) {
+                    // クイズモード: 問題文から実際のキーワードを抽出
+                    keywords = extractKeywordsFromQuestion(item.jp, item.kw);
+                } else {
+                    // 単語モード: 最初のキーワードのみ使用
+                    keywords = [item.kw.split(',')[0].trim()];
+                }
+                // 複数のキーワードがある場合はすべての画像を表示
+                loadImagesDirectly(keywords);
+            }
+            
+            if (currentMode === 'quiz') {
+                const qVnEl = document.getElementById('q-vn');
+                const qJpEl = document.getElementById('q-jp');
+                const resultMsgEl = document.getElementById('result-message');
+                const quizBtnsEl = document.getElementById('quiz-btns');
+                const nextBtnQuizEl = document.getElementById('next-btn-quiz');
+                const nextBtnWordEl = document.getElementById('next-btn-word');
+                
+                if (qVnEl) qVnEl.innerText = item.vn || "";
+                if (qJpEl) qJpEl.innerText = item.jp || "";
+                if (resultMsgEl) resultMsgEl.innerText = "";
+                if (quizBtnsEl) quizBtnsEl.style.display = "flex";
+                if (nextBtnQuizEl) nextBtnQuizEl.style.display = "none";
+                if (nextBtnWordEl) nextBtnWordEl.style.display = "none";
+            } else {
+                const wVnEl = document.getElementById('w-vn');
+                const wJpEl = document.getElementById('w-jp');
+                const nextBtnQuizEl = document.getElementById('next-btn-quiz');
+                const nextBtnWordEl = document.getElementById('next-btn-word');
+                
+                if (wVnEl) wVnEl.innerText = item.vn || "";
+                if (wJpEl) {
+                    wJpEl.innerText = item.jp || "";
+                    wJpEl.style.display = "none";
+                }
+                if (nextBtnQuizEl) nextBtnQuizEl.style.display = "none";
+                if (nextBtnWordEl) nextBtnWordEl.style.display = "block";
+            }
+        } catch (e) {
+            console.error("render() エラー:", e);
+            alert("エラーが発生しました。ページをリロードしてください。");
+        }
+    }
+
+    // 固定画像URLマッピング（確実に表示できる画像）
+    // 注意: これらのURLは実際に動作する画像URLに置き換える必要があります
+    const fixedImageMap = {
+        "コロッケ": [
+            "https://source.unsplash.com/600x400/?japanese+croquette",
+            "https://source.unsplash.com/600x400/?croquette+food",
+            "https://source.unsplash.com/600x400/?fried+food+japanese"
+        ],
+        "揚げ物": [
+            "https://source.unsplash.com/600x400/?fried+food",
+            "https://source.unsplash.com/600x400/?tempura",
+            "https://source.unsplash.com/600x400/?japanese+fried+food"
+        ],
+        "しゅうまい": [
+            "https://source.unsplash.com/600x400/?shumai",
+            "https://source.unsplash.com/600x400/?steamed+dumpling",
+            "https://source.unsplash.com/600x400/?chinese+dumpling"
+        ],
+        "蒸し焼売": [
+            "https://source.unsplash.com/600x400/?shumai",
+            "https://source.unsplash.com/600x400/?steamed+dumpling"
+        ],
+        "煮たカボチャ": [
+            "https://source.unsplash.com/600x400/?boiled+pumpkin",
+            "https://source.unsplash.com/600x400/?pumpkin+dish",
+            "https://source.unsplash.com/600x400/?japanese+pumpkin"
+        ],
+        "カボチャ": [
+            "https://source.unsplash.com/600x400/?pumpkin",
+            "https://source.unsplash.com/600x400/?kabocha"
+        ],
+        "かぼちゃ": [
+            "https://source.unsplash.com/600x400/?pumpkin",
+            "https://source.unsplash.com/600x400/?kabocha"
+        ],
+        "ポテトサラダ": [
+            "https://source.unsplash.com/600x400/?potato+salad",
+            "https://source.unsplash.com/600x400/?japanese+potato+salad"
+        ],
+        "ごまあえ": [
+            "https://source.unsplash.com/600x400/?sesame+salad",
+            "https://source.unsplash.com/600x400/?japanese+salad"
+        ],
+        "酢の物": [
+            "https://source.unsplash.com/600x400/?vinegared+dish",
+            "https://source.unsplash.com/600x400/?japanese+pickles"
+        ],
+        "すのもの": [
+            "https://source.unsplash.com/600x400/?vinegared+dish",
+            "https://source.unsplash.com/600x400/?japanese+pickles"
+        ],
+        "惣菜": [
+            "https://source.unsplash.com/600x400/?japanese+delicatessen",
+            "https://source.unsplash.com/600x400/?prepared+food"
+        ],
+        "冷凍肉": [
+            "https://source.unsplash.com/600x400/?frozen+meat",
+            "https://source.unsplash.com/600x400/?meat"
+        ],
+        "冷凍エビ": [
+            "https://source.unsplash.com/600x400/?frozen+shrimp",
+            "https://source.unsplash.com/600x400/?shrimp"
+        ],
+        "スライサー": [
+            "https://source.unsplash.com/600x400/?food+slicer",
+            "https://source.unsplash.com/600x400/?kitchen+equipment"
+        ],
+        "まな板": [
+            "https://source.unsplash.com/600x400/?cutting+board",
+            "https://source.unsplash.com/600x400/?chopping+board"
+        ],
+        "包丁": [
+            "https://source.unsplash.com/600x400/?kitchen+knife",
+            "https://source.unsplash.com/600x400/?chef+knife"
+        ],
+        "冷蔵庫": [
+            "https://source.unsplash.com/600x400/?refrigerator",
+            "https://source.unsplash.com/600x400/?fridge"
+        ],
+        "中心温度計": [
+            "https://source.unsplash.com/600x400/?food+thermometer",
+            "https://source.unsplash.com/600x400/?thermometer"
+        ],
+        "フライヤー": [
+            "https://source.unsplash.com/600x400/?deep+fryer",
+            "https://source.unsplash.com/600x400/?fryer"
+        ],
+        "オーブン": [
+            "https://source.unsplash.com/600x400/?oven",
+            "https://source.unsplash.com/600x400/?convection+oven"
+        ],
+        "ご飯": [
+            "https://source.unsplash.com/600x400/?cooked+rice",
+            "https://source.unsplash.com/600x400/?japanese+rice"
+        ],
+        "掃除": [
+            "https://source.unsplash.com/600x400/?cleaning",
+            "https://source.unsplash.com/600x400/?clean"
+        ],
+        "手洗い": [
+            "https://source.unsplash.com/600x400/?hand+washing",
+            "https://source.unsplash.com/600x400/?wash+hands"
+        ]
+    };
+    
+    // 日本語キーワードを英語に変換
+    const japaneseToEnglishMap = {
+        "コロッケ": "japanese croquette",
+        "揚げ物": "fried food",
+        "しゅうまい": "steamed shumai",
+        "焼売": "steamed shumai",
+        "蒸し焼売": "steamed shumai",
+        "煮たカボチャ": "boiled pumpkin",
+        "カボチャ": "pumpkin",
+        "かぼちゃ": "pumpkin",
+        "ポテトサラダ": "potato salad",
+        "ごまあえ": "sesame salad",
+        "酢の物": "vinegared dish",
+        "すのもの": "vinegared dish",
+        "惣菜": "japanese delicatessen",
+        "中華料理": "chinese food",
+        "和食": "japanese food",
+        "冷凍肉": "frozen meat",
+        "冷凍エビ": "frozen shrimp",
+        "解凍": "thawing",
+        "スライサー": "food slicer",
+        "まな板": "cutting board",
+        "包丁": "kitchen knife",
+        "冷蔵庫": "refrigerator",
+        "中心温度計": "food thermometer",
+        "フライヤー": "deep fryer",
+        "オーブン": "oven",
+        "ご飯": "cooked rice",
+        "やけど": "burn",
+        "掃除": "cleaning",
+        "手洗い": "hand washing"
+    };
+    
+    // 固定画像URLを取得
+    function getFixedImageUrls(keyword) {
+        // 直接マッピングをチェック
+        if (fixedImageMap[keyword]) {
+            return fixedImageMap[keyword];
+        }
+        
+        // 部分一致をチェック
+        for (const [key, urls] of Object.entries(fixedImageMap)) {
+            if (keyword.includes(key) || key.includes(keyword)) {
+                return urls;
+            }
+        }
+        
+        return null;
+    }
+    
+    function translateToEnglish(japaneseKeyword) {
+        // 直接マッピングをチェック
+        if (japaneseToEnglishMap[japaneseKeyword]) {
+            return japaneseToEnglishMap[japaneseKeyword];
+        }
+        
+        // 部分一致をチェック
+        for (const [jp, en] of Object.entries(japaneseToEnglishMap)) {
+            if (japaneseKeyword.includes(jp)) {
+                return en;
+            }
+        }
+        
+        return japaneseKeyword;
+    }
+    
+    // キーワードからファイル名へのマッピング
+    const keywordToFileNameMap = {
+        "蒸し焼売": "しゅうまい",
+        "揚げ物": "揚げ物",
+        "コロッケ": "コロッケ",
+        "ころっけ": "コロッケ",
+        "煮たカボチャ": "かぼちゃ",
+        "カボチャ": "かぼちゃ",
+        "かぼちゃ": "かぼちゃ",
+        "ポテトサラダ": "ポテトサラダ",
+        "ごまあえ": "ごまあえ",
+        "酢の物": "すのもの",
+        "すのもの": "すのもの",
+        "しゅうまい": "しゅうまい"
+    };
+    
+    // 問題文からキーワードを抽出
+    function extractKeywordsFromQuestion(questionText, kwField) {
+        // 問題文に直接含まれるキーワードを検索
+        const foundKeywords = [];
+        
+        // 問題文に含まれるキーワードパターン
+        const keywordPatterns = [
+            { pattern: /ころっけ|コロッケ/g, keyword: "コロッケ" },
+            { pattern: /ごまあえ|ゴマあえ/g, keyword: "ごまあえ" },
+            { pattern: /しゅうまい|シュウマイ|蒸し焼売/g, keyword: "蒸し焼売" },
+            { pattern: /すのもの|酢の物/g, keyword: "すのもの" },
+            { pattern: /かぼちゃ|カボチャ|煮たカボチャ/g, keyword: "かぼちゃ" },
+            { pattern: /ぽてとさらだ|ポテトサラダ/g, keyword: "ポテトサラダ" },
+            { pattern: /れいとうにく|冷凍肉/g, keyword: "冷凍肉" },
+            { pattern: /れいとうえび|冷凍エビ/g, keyword: "冷凍エビ" },
+            { pattern: /すらいさー|スライサー/g, keyword: "スライサー" },
+            { pattern: /まないた|まな板/g, keyword: "まな板" },
+            { pattern: /ほうちょう|包丁/g, keyword: "包丁" },
+            { pattern: /れいぞうこ|冷蔵庫/g, keyword: "冷蔵庫" },
+            { pattern: /ちゅうしんおんどけい|中心温度計/g, keyword: "中心温度計" },
+            { pattern: /ふらいやー|フライヤー/g, keyword: "フライヤー" },
+            { pattern: /おーぶん|オーブン/g, keyword: "オーブン" },
+            { pattern: /ご飯|ごはん/g, keyword: "ご飯" },
+            { pattern: /そうじ|掃除/g, keyword: "掃除" },
+            { pattern: /てあらい|手洗い/g, keyword: "手洗い" }
+        ];
+        
+        keywordPatterns.forEach(({ pattern, keyword }) => {
+            if (pattern.test(questionText) && !foundKeywords.includes(keyword)) {
+                foundKeywords.push(keyword);
+            }
+        });
+        
+        // 見つかったキーワードがあればそれを返す、なければkwフィールドをそのまま使用
+        return foundKeywords.length > 0 ? foundKeywords : kwField.split(',').map(k => k.trim());
+    }
+    
+    function loadImageElement(src) {
+        return new Promise((resolve) => {
+            const img = new Image();
+            img.onload = function() {
+                resolve(src);
+            };
+            img.onerror = function() {
+                resolve(null);
+            };
+            img.src = src;
+        });
+    }
+
+    function requestJson(url) {
+        return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', url, true);
+            xhr.responseType = 'json';
+            xhr.timeout = 6000;
+            xhr.onload = function() {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    resolve(xhr.response);
+                } else {
+                    reject(new Error(`HTTP ${xhr.status}`));
+                }
+            };
+            xhr.onerror = function() {
+                reject(new Error('network error'));
+            };
+            xhr.ontimeout = function() {
+                reject(new Error('timeout'));
+            };
+            xhr.send();
+        });
+    }
+
+    function dedupeImageUrls(urls) {
+        return [...new Set((urls || []).filter(Boolean))];
+    }
+
+    async function findLocalImage(keyword) {
+        if (!keyword || keyword.trim() === '') {
+            return { keyword: keyword || '', fileName: '', imagePath: null, webImages: [] };
+        }
+
+        const fileName = keywordToFileNameMap[keyword] || keyword;
+        const imagePaths = [
+            `images/${fileName}.jpg`,
+            `images/${fileName}.png`,
+            `images/${fileName}.JPG`,
+            `images/${fileName}.PNG`,
+            `images/${keyword}.jpg`,
+            `images/${keyword}.png`
+        ];
+
+        for (const path of imagePaths) {
+            const loadedPath = await loadImageElement(path);
+            if (loadedPath) {
+                return { keyword, fileName, imagePath: loadedPath, webImages: [], source: 'local' };
+            }
+        }
+
+        return { keyword, fileName, imagePath: null, webImages: [], source: null };
+    }
+
+    async function searchWikimediaImageUrls(keyword) {
+        const searchTerms = [keyword, translateToEnglish(keyword)];
+        const urls = [];
+
+        for (const term of searchTerms) {
+            if (!term) continue;
+            try {
+                const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(term)}&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=500&format=json&origin=*`;
+                const data = await requestJson(apiUrl);
+                const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
+                pages.forEach((page) => {
+                    const info = page.imageinfo && page.imageinfo[0];
+                    if (info) {
+                        urls.push(info.thumburl || info.url);
+                    }
+                });
+            } catch (error) {
+                console.warn('Wikimedia検索エラー:', term, error);
+            }
+            if (urls.length >= 6) break;
+        }
+
+        return dedupeImageUrls(urls).slice(0, 6);
+    }
+
+    async function searchOpenverseImageUrls(keyword) {
+        const searchTerms = [translateToEnglish(keyword), keyword];
+        const urls = [];
+
+        for (const term of searchTerms) {
+            if (!term) continue;
+            try {
+                const apiUrl = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(term)}&page_size=6`;
+                const data = await requestJson(apiUrl);
+                const results = data && data.results ? data.results : [];
+                results.forEach((item) => {
+                    urls.push(item.thumbnail || item.url);
+                });
+            } catch (error) {
+                console.warn('Openverse検索エラー:', term, error);
+            }
+            if (urls.length >= 6) break;
+        }
+
+        return dedupeImageUrls(urls).slice(0, 6);
+    }
+
+    async function getWebImageCandidates(keyword) {
+        const fixedUrls = getFixedImageUrls(keyword) || [];
+        const wikimediaUrls = await searchWikimediaImageUrls(keyword);
+        const openverseUrls = await searchOpenverseImageUrls(keyword);
+        return dedupeImageUrls([...fixedUrls, ...wikimediaUrls, ...openverseUrls]).slice(0, 8);
+    }
+
+    async function resolveImageForKeyword(keyword) {
+        const localResult = await findLocalImage(keyword);
+        if (localResult.imagePath) {
+            return localResult;
+        }
+
+        const webImages = await getWebImageCandidates(keyword);
+        return {
+            ...localResult,
+            imagePath: webImages[0] || null,
+            webImages,
+            source: webImages.length > 0 ? 'web' : null
+        };
+    }
+
+    // ローカル画像を優先し、無ければウェブ画像を拾う
+    async function loadImagesDirectly(keywords) {
+        const imageBox = document.getElementById('image-box');
+        if (!imageBox || !keywords || keywords.length === 0) {
+            imageBox.innerHTML = '<div class="image-placeholder">キーワードがありません</div>';
+            return;
+        }
+
+        imageBox.innerHTML = '<div class="image-placeholder">画像を読み込み中...</div>';
+
+        try {
+            const normalizedKeywords = dedupeImageUrls(keywords.map(k => (k || '').trim()).filter(Boolean));
+            const results = await Promise.all(normalizedKeywords.map(resolveImageForKeyword));
+            const withImages = results.filter(result => result.imagePath);
+
+            if (withImages.length === 0) {
+                showImageNotFound(results[0]?.keyword || normalizedKeywords[0], results[0]?.fileName || normalizedKeywords[0]);
+                return;
+            }
+
+            if (withImages.length === 1 && withImages[0].webImages && withImages[0].webImages.length > 1 && withImages[0].source === 'web') {
+                loadImagesWithThumbnails(withImages[0].webImages, withImages[0].keyword);
+                return;
+            }
+
+            displayMultipleImages(withImages);
+        } catch (error) {
+            console.error('画像読み込みエラー:', error);
+            imageBox.innerHTML = '<div class="image-placeholder">画像の読み込みに失敗しました</div>';
+        }
+    }
+    
+    // 複数の画像を表示
+    function displayMultipleImages(results) {
+        const imageBox = document.getElementById('image-box');
+        const foundImages = results.filter(r => r.imagePath !== null);
+        const notFoundKeywords = results.filter(r => r.imagePath === null);
+        
+        if (foundImages.length === 0) {
+            // すべての画像が見つからない場合
+            if (notFoundKeywords.length > 0) {
+                showImageNotFound(notFoundKeywords[0].keyword, notFoundKeywords[0].fileName);
+            }
+            return;
+        }
+        
+        let html = '<div class="main-image-container">';
+        
+        // すべての画像をメイン画像エリアに表示
+        foundImages.forEach((result, index) => {
+            const singleClass = foundImages.length === 1 ? 'single-image' : '';
+            html += `
+                <img src="${result.imagePath}" alt="${result.keyword}" 
+                     class="${singleClass}"
+                     style="max-height: 150px; object-fit: contain; border-radius: 8px;">
+            `;
+        });
+        
+        html += '</div>';
+        imageBox.innerHTML = html;
+    }
+    
+    // 画像が見つからない場合の表示
+    function showImageNotFound(keyword, fileName) {
+        const imageBox = document.getElementById('image-box');
+        const searchUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(keyword)}`;
+        
+        imageBox.innerHTML = `
+            <div style="text-align: center; padding: 30px 20px;">
+                <div style="font-size: 18px; color: #2c3e50; margin-bottom: 15px;">
+                    「${keyword}」の画像が見つかりませんでした
+                </div>
+                <div style="font-size: 14px; color: #7f8c8d; margin-bottom: 20px;">
+                    ローカル画像もウェブ画像も見つかりませんでした<br>
+                    （キーワード: ${keyword} / 予想ファイル名: ${fileName}）
+                </div>
+                <a href="${searchUrl}" target="_blank" 
+                   style="display: inline-block; padding: 12px 25px; background: #3498db; color: white; text-decoration: none; border-radius: 20px; font-size: 16px;">
+                    🔍 Google画像検索で見る →
+                </a>
+            </div>
+        `;
+    }
+    
+    // ウェブ画像を読み込んでサムネイル表示
+    function loadImagesWithThumbnails(imageUrls, keyword) {
+        const imageBox = document.getElementById('image-box');
+        const loadedImages = [];
+        let mainImageSet = false;
+        
+        // HTMLの初期化
+        const uniqueUrls = dedupeImageUrls(imageUrls);
+
+        let html = `
+            <div class="main-image-container">
+                <div class="image-placeholder">画像を読み込み中...</div>
+            </div>
+            <div class="image-thumbnails" id="image-thumbnails">
+        `;
+        imageBox.innerHTML = html;
+        
+        const thumbnailsContainer = document.getElementById('image-thumbnails');
+        const mainImageContainer = document.querySelector('.main-image-container');
+        
+        // 各画像URLを試す
+        uniqueUrls.forEach((url, index) => {
+            const img = new Image();
+            
+            img.onload = function() {
+                loadedImages.push({
+                    url: url,
+                    index: index
+                });
+                
+                // サムネイルを追加
+                const thumbnail = document.createElement('img');
+                thumbnail.className = 'image-thumbnail';
+                thumbnail.src = url;
+                thumbnail.alt = `画像 ${index + 1}`;
+                thumbnail.onclick = function() {
+                    changeMainImage(url, index);
+                };
+                thumbnail.onerror = function() {
+                    this.style.display = 'none';
+                };
+                
+                thumbnailsContainer.appendChild(thumbnail);
+                
+                // 最初の成功した画像をメイン画像に設定
+                if (!mainImageSet && loadedImages.length === 1) {
+                    const mainImg = document.createElement('img');
+                    mainImg.id = 'main-image';
+                    mainImg.src = url;
+                    mainImg.alt = keyword;
+                    mainImg.style.cssText = 'max-width: 100%; max-height: 400px; object-fit: contain; border-radius: 10px;';
+                    mainImageContainer.innerHTML = '';
+                    mainImageContainer.appendChild(mainImg);
+                    thumbnail.classList.add('selected');
+                    mainImageSet = true;
+                }
+            };
+            
+            img.onerror = function() {
+                // 読み込み失敗は無視
+            };
+            
+            img.src = url;
+        });
+        
+        // タイムアウト処理（5秒後に結果を確認）
+        setTimeout(() => {
+            if (loadedImages.length === 0) {
+                // 画像が1つも読み込めなかった場合
+                const searchUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(keyword)}`;
+                imageBox.innerHTML = `
+                    <div style="text-align: center; padding: 20px;">
+                        <div style="font-size: 18px; color: #2c3e50; margin-bottom: 10px;">「${keyword}」の画像が見つかりませんでした</div>
+                        <a href="${searchUrl}" target="_blank" style="color: #3498db; text-decoration: underline; font-size: 16px;">
+                            Google画像検索で見る →
+                        </a>
+                    </div>
+                `;
+            } else if (loadedImages.length < 3) {
+                // 画像が少ない場合、検索リンクも追加
+                const searchUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(keyword)}`;
+                const linkDiv = document.createElement('div');
+                linkDiv.style.cssText = 'text-align: center; margin-top: 15px; padding-top: 15px; border-top: 1px solid #ddd;';
+                linkDiv.innerHTML = `
+                    <a href="${searchUrl}" target="_blank" style="color: #3498db; text-decoration: underline; font-size: 14px;">
+                        もっと画像を見る →
+                    </a>
+                `;
+                imageBox.appendChild(linkDiv);
+            }
+        }, 5000);
+    }
+    
+    // メイン画像を変更
+    function changeMainImage(imageUrl, index) {
+        const mainImage = document.getElementById('main-image');
+        const thumbnails = document.querySelectorAll('.image-thumbnail');
+        
+        if (mainImage) {
+            mainImage.src = imageUrl;
+        }
+        
+        // サムネイルの選択状態を更新
+        thumbnails.forEach((thumb, i) => {
+            if (thumb.src === imageUrl) {
+                thumb.classList.add('selected');
+            } else {
+                thumb.classList.remove('selected');
+            }
+        });
+    }
+
+    function checkAnswer(userAns) {
+        const correct = quizList[idx].ans;
+        const msg = document.getElementById('result-message');
+        if (userAns === correct) {
+            msg.innerText = "◯ Đúng (正解!)";
+            msg.style.color = "#2ecc71";
+        } else {
+            msg.innerText = "× Sai (間違い!)";
+            msg.style.color = "#e74c3c";
+        }
+        document.getElementById('quiz-btns').style.display = "none";
+        document.getElementById('next-btn-quiz').style.display = "block";
+    }
+
+    function flipCard() {
+        const jp = document.getElementById('w-jp');
+        jp.style.display = jp.style.display === "none" ? "block" : "none";
+    }
+
+    function goNext() {
+        idx++;
+        const list = currentMode === 'quiz' ? quizList : wordList;
+        if (idx < list.length) {
+            render();
+        } else {
+            alert("Bạn đã hoàn thành! (おわり)");
+            idx = 0;
+            render();
+        }
+    }
+
+    // ページ読み込み完了後に初期化
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', render);
+    } else {
+        render();
+    }
+</script>
+</body>
+</html>
