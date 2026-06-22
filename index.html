@@ -617,6 +617,9 @@
         "冷凍肉": "frozen meat",
         "冷凍エビ": "frozen shrimp",
         "解凍": "thawing",
+        "蒸したジャガイモ": "steamed potato",
+        "じゃがいも": "potato",
+        "ジャガイモ": "potato",
         "スライサー": "food slicer",
         "まな板": "cutting board",
         "包丁": "kitchen knife",
@@ -676,44 +679,80 @@
         "ごまあえ": "ごまあえ",
         "酢の物": "すのもの",
         "すのもの": "すのもの",
-        "しゅうまい": "しゅうまい"
+        "しゅうまい": "しゅうまい",
+        "冷凍肉": "れいとうにく",
+        "れいとうにく": "れいとうにく",
+        "冷凍エビ": "れいとうえび",
+        "れいとうえび": "れいとうえび",
+        "解凍": "解凍",
+        "かいとう": "解凍",
+        "蒸したジャガイモ": "じゃがいも",
+        "じゃがいも": "じゃがいも",
+        "ジャガイモ": "じゃがいも",
+        "トレー": "とれー",
+        "とれー": "とれー",
+        "コンテナ": "こんてな",
+        "こんてな": "こんてな"
     };
+
+    const canonicalKeywordPatterns = [
+        { pattern: /ころっけ|コロッケ/g, keyword: "コロッケ" },
+        { pattern: /ごまあえ|ゴマあえ/g, keyword: "ごまあえ" },
+        { pattern: /しゅうまい|シュウマイ|蒸し焼売/g, keyword: "蒸し焼売" },
+        { pattern: /すのもの|酢の物/g, keyword: "すのもの" },
+        { pattern: /かぼちゃ|カボチャ|煮たカボチャ/g, keyword: "かぼちゃ" },
+        { pattern: /ぽてとさらだ|ポテトサラダ/g, keyword: "ポテトサラダ" },
+        { pattern: /れいとうにく|冷凍肉/g, keyword: "冷凍肉" },
+        { pattern: /れいとうえび|冷凍エビ/g, keyword: "冷凍エビ" },
+        { pattern: /かいとう|解凍/g, keyword: "解凍" },
+        { pattern: /むした\s*じゃがいも|蒸したジャガイモ/g, keyword: "蒸したジャガイモ" },
+        { pattern: /じゃがいも|ジャガイモ/g, keyword: "じゃがいも" },
+        { pattern: /とれー|トレー/g, keyword: "トレー" },
+        { pattern: /こんてな|コンテナ/g, keyword: "コンテナ" },
+        { pattern: /すらいさー|スライサー/g, keyword: "スライサー" },
+        { pattern: /まないた|まな板/g, keyword: "まな板" },
+        { pattern: /ほうちょう|包丁/g, keyword: "包丁" },
+        { pattern: /れいぞうこ|冷蔵庫/g, keyword: "冷蔵庫" },
+        { pattern: /ちゅうしんおんどけい|中心温度計/g, keyword: "中心温度計" },
+        { pattern: /ふらいやー|フライヤー/g, keyword: "フライヤー" },
+        { pattern: /おーぶん|オーブン/g, keyword: "オーブン" },
+        { pattern: /ご飯|ごはん/g, keyword: "ご飯" },
+        { pattern: /そうじ|掃除/g, keyword: "掃除" },
+        { pattern: /てあらい|手洗い/g, keyword: "手洗い" }
+    ];
+
+    function normalizeKeyword(keyword) {
+        if (!keyword) return keyword;
+
+        for (const { pattern, keyword: canonical } of canonicalKeywordPatterns) {
+            if (pattern.test(keyword)) {
+                return canonical;
+            }
+        }
+
+        return keyword.trim();
+    }
     
     // 問題文からキーワードを抽出
     function extractKeywordsFromQuestion(questionText, kwField) {
         // 問題文に直接含まれるキーワードを検索
         const foundKeywords = [];
         
-        // 問題文に含まれるキーワードパターン
-        const keywordPatterns = [
-            { pattern: /ころっけ|コロッケ/g, keyword: "コロッケ" },
-            { pattern: /ごまあえ|ゴマあえ/g, keyword: "ごまあえ" },
-            { pattern: /しゅうまい|シュウマイ|蒸し焼売/g, keyword: "蒸し焼売" },
-            { pattern: /すのもの|酢の物/g, keyword: "すのもの" },
-            { pattern: /かぼちゃ|カボチャ|煮たカボチャ/g, keyword: "かぼちゃ" },
-            { pattern: /ぽてとさらだ|ポテトサラダ/g, keyword: "ポテトサラダ" },
-            { pattern: /れいとうにく|冷凍肉/g, keyword: "冷凍肉" },
-            { pattern: /れいとうえび|冷凍エビ/g, keyword: "冷凍エビ" },
-            { pattern: /すらいさー|スライサー/g, keyword: "スライサー" },
-            { pattern: /まないた|まな板/g, keyword: "まな板" },
-            { pattern: /ほうちょう|包丁/g, keyword: "包丁" },
-            { pattern: /れいぞうこ|冷蔵庫/g, keyword: "冷蔵庫" },
-            { pattern: /ちゅうしんおんどけい|中心温度計/g, keyword: "中心温度計" },
-            { pattern: /ふらいやー|フライヤー/g, keyword: "フライヤー" },
-            { pattern: /おーぶん|オーブン/g, keyword: "オーブン" },
-            { pattern: /ご飯|ごはん/g, keyword: "ご飯" },
-            { pattern: /そうじ|掃除/g, keyword: "掃除" },
-            { pattern: /てあらい|手洗い/g, keyword: "手洗い" }
-        ];
-        
-        keywordPatterns.forEach(({ pattern, keyword }) => {
+        canonicalKeywordPatterns.forEach(({ pattern, keyword }) => {
             if (pattern.test(questionText) && !foundKeywords.includes(keyword)) {
                 foundKeywords.push(keyword);
             }
         });
         
-        // 見つかったキーワードがあればそれを返す、なければkwフィールドをそのまま使用
-        return foundKeywords.length > 0 ? foundKeywords : kwField.split(',').map(k => k.trim());
+        // 見つかったキーワードがあればそれを返す、なければkwフィールドを正規化して使用
+        if (foundKeywords.length > 0) {
+            return foundKeywords;
+        }
+
+        return kwField
+            .split(',')
+            .map(k => normalizeKeyword(k))
+            .filter((keyword, index, list) => keyword && list.indexOf(keyword) === index);
     }
     
     function loadImageElement(src) {
@@ -754,6 +793,14 @@
 
     function dedupeImageUrls(urls) {
         return [...new Set((urls || []).filter(Boolean))];
+    }
+
+    async function filterWorkingImageUrls(urls) {
+        const uniqueUrls = dedupeImageUrls(urls);
+        const checks = await Promise.all(
+            uniqueUrls.map(async (url) => ({ url, loadedUrl: await loadImageElement(url) }))
+        );
+        return checks.filter((item) => item.loadedUrl).map((item) => item.url);
     }
 
     async function findLocalImage(keyword) {
@@ -832,7 +879,8 @@
         const fixedUrls = getFixedImageUrls(keyword) || [];
         const wikimediaUrls = await searchWikimediaImageUrls(keyword);
         const openverseUrls = await searchOpenverseImageUrls(keyword);
-        return dedupeImageUrls([...fixedUrls, ...wikimediaUrls, ...openverseUrls]).slice(0, 8);
+        const candidateUrls = dedupeImageUrls([...fixedUrls, ...wikimediaUrls, ...openverseUrls]).slice(0, 8);
+        return filterWorkingImageUrls(candidateUrls);
     }
 
     async function resolveImageForKeyword(keyword) {
